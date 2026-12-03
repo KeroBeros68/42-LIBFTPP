@@ -1,0 +1,20 @@
+# Build output
+Obj/
+*.o
+*.d
+*.a
+
+# Test binaries
+test_*
+!test_*.cpp
+!tests/
+
+# Subject
+*.pdf
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
