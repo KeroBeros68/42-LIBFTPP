@@ -3,6 +3,11 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 
+# Parallel build: one job per CPU core (nproc on Linux, sysctl on macOS).
+# --output-sync keeps the output of each target together.
+NPROC := $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)
+MAKEFLAGS += -j$(NPROC) --output-sync=target --no-print-directory
+
 # **************************************************************************** #
 #                                   COLORS                                     #
 # **************************************************************************** #
@@ -62,14 +67,17 @@ SRCS =	$(addprefix data_structures/,$(DATA)) \
 
 vpath %.cpp data_structures:design_patterns:iostream:threading:network:mathematics
 
-INCLUDES =
-
 # Compilation
 CC = c++
-CFLAGS = -Wall -Werror -Wextra -std=c++23 -pthread
+CFLAGS = -Wall -Werror -Wextra -std=c++17 -pthread
+# -MMD writes Obj/x.d, the list of headers x.o depends on, so that editing
+# a header rebuilds every object including it. -MP keeps make from failing
+# when a header is deleted.
+DEPFLAGS = -MMD -MP
 
 # Object name
 OBJS = $(addprefix $(OBJ_DIR)/, $(notdir $(SRCS:.cpp=.o)))
+DEPS = $(OBJS:.o=.d)
 
 #
 TOTAL := $(words $(OBJS))
@@ -79,7 +87,7 @@ CURRENT := 0
 #									.PHONY									   #
 # **************************************************************************** #
 
-.PHONY: clean fclean re bonus
+.PHONY: all help clean fclean re
 
 .DEFAULT_GOAL := all
 
@@ -90,7 +98,11 @@ CURRENT := 0
 # Show available make commands.
 help:
 	$(ECHO) "$(YELLOW)Available commands:$(RESET)"
-	$(ECHO) ""
+	$(ECHO) "  $(CYAN)make$(RESET) / $(CYAN)make all$(RESET)  build $(NAME), $(NPROC) jobs in parallel"
+	$(ECHO) "  $(CYAN)make clean$(RESET)       delete the object files ($(OBJ_DIR)/)"
+	$(ECHO) "  $(CYAN)make fclean$(RESET)      delete the object files and $(NAME)"
+	$(ECHO) "  $(CYAN)make re$(RESET)          fclean, then all"
+	$(ECHO) "  $(CYAN)make help$(RESET)        show this message"
 
 # **************************************************************************** #
 #									Rules									   #
@@ -107,14 +119,15 @@ $(NAME): $(OBJS)
 		ar -rcs $@ $(OBJS); \
 	fi
 
-$(OBJ_DIR)/%.o: %.cpp $(INCLUDES) | $(OBJ_DIR)
+# Compiles once and prints the whole line at the end, so that the lines of
+# parallel jobs never mix; on failure, the compiler's errors follow.
+$(OBJ_DIR)/%.o: %.cpp | $(OBJ_DIR)
 	$(eval CURRENT=$(shell $(ECHO) $$(($(CURRENT)+1))))
-	printf "$(CYAN)[%2d/%2d]$(RESET) %-30s " $(CURRENT) $(TOTAL) $(notdir $<)
-	if $(CC) $(CFLAGS) -c $< -o $@ 2>/dev/null; then \
-		$(ECHO) "$(GREEN)✓$(RESET)"; \
+	if output=$$($(CC) $(CFLAGS) $(DEPFLAGS) -c $< -o $@ 2>&1); then \
+		printf "$(CYAN)[%2d/%2d]$(RESET) %-36s $(GREEN)✓$(RESET)\n" $(CURRENT) $(TOTAL) $(notdir $<); \
 	else \
-		$(ECHO) "$(RED)✗$(RESET)"; \
-		$(CC) $(CFLAGS) -c $< -o $@; \
+		printf "$(CYAN)[%2d/%2d]$(RESET) %-36s $(RED)✗$(RESET)\n%s\n" $(CURRENT) $(TOTAL) $(notdir $<) "$$output"; \
+		exit 1; \
 	fi
 
 $(OBJ_DIR):
@@ -125,8 +138,6 @@ $(OBJ_DIR):
 		$(ECHO) "$(RED)✗$(RESET)"; \
 		mkdir -p $(OBJ_DIR); \
 	fi
-
-bonus: re
 
 clean:
 	$(ECHO) "$(CYAN)Suppression de $(OBJ_DIR)...$(RESET) "
@@ -145,5 +156,11 @@ fclean: clean
 		$(ECHO) "$(YELLOW)⚠ Déjà supprimée$(RESET)"; \
 	fi
 
-re: fclean all
+# Sequential on purpose: in parallel, fclean could delete what all builds.
+re:
+	$(MAKE) fclean
+	$(MAKE) all
+
+# Header dependencies written by -MMD; missing on the first build.
+-include $(DEPS)
 
