@@ -97,6 +97,7 @@ class WorkerPool {
 		/** Runs every job already added, then joins the workers. */
 		~WorkerPool();
 
+		/** Not copyable: it owns running threads. */
 		WorkerPool(const WorkerPool&) = delete;
 		WorkerPool& operator=(const WorkerPool&) = delete;
 

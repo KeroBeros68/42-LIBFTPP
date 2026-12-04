@@ -64,6 +64,7 @@ class Pool {
 					deallocate(buffer);
 				}
 
+				/** Not copyable: the memory has a single owner. */
 				Storage(const Storage&) = delete;
 				Storage& operator=(const Storage&) = delete;
 
@@ -156,6 +157,7 @@ class Pool {
 			public:
 				//######################## CONSTRUCTORS ########################
 
+				/** Not copyable: each slot has exactly one owner. */
 				Object(const Object&) = delete;
 				Object& operator=(const Object&) = delete;
 
@@ -243,6 +245,7 @@ class Pool {
 	private:
 		//########################### STATE ############################
 
+		/** Shared with every Object, which keeps it alive after the Pool. */
 		std::shared_ptr<Storage> _storage = std::make_shared<Storage>();
 
 	public:
@@ -254,6 +257,7 @@ class Pool {
 		/** Lets go of the memory; live Objects keep it until they die. */
 		~Pool() = default;
 
+		/** Not copyable: a copy would share the slots of this pool. */
 		Pool(const Pool&) = delete;
 		Pool& operator=(const Pool&) = delete;
 

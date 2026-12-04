@@ -72,6 +72,7 @@ class PersistentWorker {
 		/** Stops the worker after its current pass, then joins it. */
 		~PersistentWorker();
 
+		/** Not copyable: it owns a running thread. */
 		PersistentWorker(const PersistentWorker&) = delete;
 		PersistentWorker& operator=(const PersistentWorker&) = delete;
 

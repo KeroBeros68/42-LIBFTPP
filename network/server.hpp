@@ -95,6 +95,7 @@ class Server {
 		/** Closes the sockets of the server and of its clients. */
 		~Server();
 
+		/** Not copyable: the sockets would be closed twice. */
 		Server(const Server&) = delete;
 		Server& operator=(const Server&) = delete;
 

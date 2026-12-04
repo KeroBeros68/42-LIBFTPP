@@ -36,6 +36,7 @@ class ThreadSafeQueue {
 		/** Creates an empty queue. */
 		ThreadSafeQueue() = default;
 
+		/** Not copyable: its mutex cannot be copied. */
 		ThreadSafeQueue(const ThreadSafeQueue&) = delete;
 		ThreadSafeQueue& operator=(const ThreadSafeQueue&) = delete;
 

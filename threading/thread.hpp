@@ -44,6 +44,7 @@ class Thread {
 		/** Joins the thread if it is still running. */
 		~Thread();
 
+		/** Not copyable: a thread is joined once; move it instead. */
 		Thread(const Thread&) = delete;
 		Thread& operator=(const Thread&) = delete;
 

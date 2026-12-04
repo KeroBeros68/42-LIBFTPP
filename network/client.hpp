@@ -59,6 +59,7 @@ class Client {
 		/** Disconnects from the server. */
 		~Client();
 
+		/** Not copyable: the socket would be closed twice. */
 		Client(const Client&) = delete;
 		Client& operator=(const Client&) = delete;
 

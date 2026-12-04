@@ -83,6 +83,7 @@ class ThreadSafeIOStream {
 		/** Writes any text still pending, even without a final newline. */
 		~ThreadSafeIOStream();
 
+		/** Not copyable: pending text must not be written twice. */
 		ThreadSafeIOStream(const ThreadSafeIOStream&) = delete;
 		ThreadSafeIOStream& operator=(const ThreadSafeIOStream&) = delete;
 
